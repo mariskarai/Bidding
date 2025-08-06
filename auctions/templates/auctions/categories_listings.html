@@ -1,0 +1,23 @@
+{% extends "auctions/layout.html" %}
+
+{% block body %}
+    <h2>{{ category.categoryName }} Listings</h2>
+    <ul>
+        {% for listing in listings %}
+            <li>
+                <a href="{% url 'listing_detail' listing.id %}">
+                    <h3>{{ listing.title }}</h3>
+                </a>
+                <p>${{ listing.current_price }}</p>
+                <p>{{ listing.description }}</p>
+    
+                {% if listing.image %}
+                    <img src="{{ listing.image }}" alt="{{ listing.title }}">
+                {% endif %}
+                
+            </li>
+        {% empty %}
+            <p>No listings in this category yet.</p>
+        {% endfor %}
+    </ul>
+{% endblock %}

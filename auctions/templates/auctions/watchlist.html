@@ -1,0 +1,19 @@
+{% extends "auctions/layout.html" %}
+
+{% block body %}
+    <h2>All your saved items</h2>
+    <ul>
+        {% for listing in watchlist %}
+            <li>
+                <a href = "{% url 'listing_detail' listing.id %}">
+                    <h3> {{listing.title}}</h3>
+                </a>
+                <p>${{ listing.current_price }}</p>
+                <p> {{ listing.description }}</p>
+                {% if listing.image %}
+                <img src = "{{ listing.image}}" alt = "{{ listing.title }}">
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endblock %}

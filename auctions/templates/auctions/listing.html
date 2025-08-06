@@ -1,0 +1,121 @@
+<!-- Template to display details for one specific listing -->
+{% extends "auctions/layout.html" %}
+
+{% block body %}
+
+    <h2>{{ listing.title }}</h2>
+    <p>{{ listing.description }}</p>
+    <p>Current Price: ${{ listing.current_price }}</p>
+    
+    <!-- Show image if it exists -->
+    {% if listing.image %}
+        <img src="{{ listing.image }}" alt="{{ listing.title }}" style="max-width: 400px;">
+    {% endif %}
+    
+    <p>Status: 
+        {% if listing.is_active %}
+            <button type="button" class="btn btn-success">Active</button>
+        {% else %}
+            <button type="button" class="btn btn-danger">Closed</button>
+        {% endif %}
+    </p>
+    
+    <!-- Watchlist functionality (only for logged in users) -->
+    {% if user.is_authenticated %}
+        <div>
+            <form method="post">
+                {% csrf_token %}
+                <!-- Hidden field to identify this as a watchlist action -->
+                <input type="hidden" name="watchlist_action" value="true">
+
+                {% if is_watching %}
+                    <button type="submit" class="btn btn-warning">Remove from Watchlist</button>
+                    <p>✓ This is in your watchlist</p>
+                {% else %}
+                    <button type="submit" class="btn btn-success">Add to Watchlist</button>
+                {% endif %}
+            </form>
+        </div>
+    {% else %}
+        <!-- If not logged in, show login prompt -->
+        <p><a href="{% url 'login' %}">Sign in</a> to add this item to your watchlist.</p>
+    {% endif %}
+
+    <!-- Bidding functionality (only show if listing is active and user is logged in) -->
+    {% if user.is_authenticated and listing.is_active %}
+        <div style="margin-top: 20px;">
+            <h4>Place a Bid</h4>
+            <form method="post">
+                {% csrf_token %}
+                <div>
+                    <label for="bid_amount">Your Bid: $</label>
+                    <input type="number" name="bid_amount" step="0.01" min="{{ listing.current_price|add:0.01 }}" required>
+                    <button type="submit" class="btn btn-primary">Place Bid</button>
+                </div>
+                <p><small>Bid must be greater than ${{ listing.current_price }}</small></p>
+            </form>
+        </div>
+    {% endif %}
+
+    <!-- Close auction functionality -->
+    {% if user.is_authenticated and listing.creator == user and listing.is_active %}
+        <div style="margin-top: 20px;">
+            <h4>Close Auction</h4>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="close_auction" value="true">
+                <button type="submit" class="btn btn-danger" onclick="return confirm('Confirm if you want to close this auction')">Close Auction</button>
+            </form>
+            <p><small>End auction and highest bidder will be the winner.</small></p>
+        </div>
+    {% endif %}
+
+    <!-- Winner/No winner section -->
+    {% if not listing.is_active %}
+        {% if user_won %}
+            <div style="color: green; font-weight: bold;">
+                <h4>Congrats you won this auction!</h4>
+            </div>
+        {% elif winner %}
+            <div>
+                <h4>Winner: {{winner.username}}</h4>
+            </div>
+        {% else %}
+            <div>
+                <strong>No bids were placed on this auction.</strong>
+            </div>
+        {% endif %}
+    {% endif %}
+
+    <!-- Comments section -->
+    <h4>Comments ({{ comments.count }})</h4>
+    
+    {% for comment in comments %}
+        <div style="border: 1px solid #ddd; padding: 10px; margin: 10px 0; border-radius: 5px;">
+            <strong>{{ comment.author.username }}</strong>
+            <small style="color: gray;">{{ comment.timestamp }}</small>
+            <p>{{ comment.content }}</p>
+        </div>
+    {% empty %}
+        <p>No comments yet.</p>
+    {% endfor %}
+    
+    <!-- Add comment form (only if user is logged in) -->
+    {% if user.is_authenticated %}
+        <div style="margin-top: 20px;">
+            <h5>Add a Comment</h5>
+            <form method="post">
+                {% csrf_token %}
+                <div>
+                    <textarea name="comment_content" rows="3" cols="50" placeholder="Write your comment here..." required></textarea>
+                </div>
+                <div style="margin-top: 10px;">
+                    <button type="submit" class="btn btn-primary">Post Comment</button>
+                </div>
+            </form>
+        </div>
+    {% else %}
+        <p><a href="{% url 'login' %}">Sign in</a> to post a comment.</p>
+    {% endif %}
+
+{% endblock %}
